@@ -1,11 +1,21 @@
-import { useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
 
 import "./App.css";
 
+import {
+  getCurrentWeather,
+  getForecast,
+  getWeatherByCoords,
+} from "./Services/weatherService";
+
 import SearchBar from "./components/SearchBar";
 import WeatherCard from "./components/WeatherCard";
+import ForecastCard from "./components/ForecastCard";
 import Loader from "./components/Loader";
+import ThemeToggle from "./components/themeToggle";
+import SearchHistory from "./components/SearchHistory";
+import ErrorMessage from "./components/ErrorMessage";
+import EmptyState from "./components/EmptyState";
 
 function App() {
 
@@ -14,14 +24,27 @@ function App() {
   const [forecast, setForecast] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [darkMode, setDarkMode] = useState(false);
 
-  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  const [darkMode, setDarkMode] = useState(
+    localStorage.getItem("theme") === "dark"
+  );
 
-  // Fetch Weather
-  const fetchWeather = async () => {
+  const [history, setHistory] = useState(
+    JSON.parse(localStorage.getItem("history")) || []
+  );
 
-    if (!city) {
+  useEffect(() => {
+
+    localStorage.setItem(
+      "theme",
+      darkMode ? "dark" : "light"
+    );
+
+  }, [darkMode]);
+
+  const fetchWeather = async (selectedCity = city) => {
+
+    if (!selectedCity) {
       setError("Please enter city name");
       return;
     }
@@ -31,33 +54,37 @@ function App() {
       setLoading(true);
       setError("");
 
-      // Current Weather API
-      const weatherResponse = await axios.get(
-        `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
-      );
+      const weatherResponse =
+        await getCurrentWeather(selectedCity);
+
+      const forecastResponse =
+        await getForecast(selectedCity);
 
       setWeather(weatherResponse.data);
 
-      // 5 Day Forecast API
-      const forecastResponse = await axios.get(
-        `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`
-      );
-
-      // Every 8th item = next day forecast
-      const dailyForecast = forecastResponse.data.list.filter(
-        (item, index) => index % 8 === 0
-      );
+      const dailyForecast =
+        forecastResponse.data.list.filter(
+          (_, index) => index % 8 === 0
+        );
 
       setForecast(dailyForecast);
 
-    } catch (err) {
+      const updatedHistory = [
+        selectedCity,
+        ...history.filter((item) => item !== selectedCity),
+      ].slice(0, 5);
 
-      console.log(err);
+      setHistory(updatedHistory);
+
+      localStorage.setItem(
+        "history",
+        JSON.stringify(updatedHistory)
+      );
+
+    } catch (err) {
 
       if (err.response?.status === 404) {
         setError("City not found");
-      } else if (err.response?.status === 401) {
-        setError("Invalid API Key");
       } else {
         setError("Something went wrong");
       }
@@ -71,55 +98,98 @@ function App() {
     }
   };
 
+  const handleCurrentLocation = () => {
+
+    navigator.geolocation.getCurrentPosition(
+
+      async (position) => {
+
+        try {
+
+          setLoading(true);
+
+          const { latitude, longitude } =
+            position.coords;
+
+          const response =
+            await getWeatherByCoords(
+              latitude,
+              longitude
+            );
+
+          setWeather(response.data);
+
+          setCity(response.data.name);
+
+          setError("");
+
+        } catch {
+
+          setError("Unable to fetch location weather");
+
+        } finally {
+
+          setLoading(false);
+
+        }
+      },
+
+      () => {
+        setError("Location permission denied");
+      }
+    );
+  };
+
+  const clearHistory = () => {
+    setHistory([]);
+    localStorage.removeItem("history");
+  };
+
   return (
 
     <div className={darkMode ? "app dark" : "app"}>
 
-    
-      <div className="theme-toggle">
-
-        <button onClick={() => setDarkMode(!darkMode)}>
-          {darkMode ? "☀ Light" : "🌙 Dark"}
-        </button>
-
-      </div>
-
       <div className="container">
 
-        {/* Title */}
+        <ThemeToggle
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+        />
+
         <h1 className="title">
-          Check the weather around you
+          Weather Forecast App
         </h1>
 
-        {/* Search */}
         <SearchBar
           city={city}
           setCity={setCity}
           fetchWeather={fetchWeather}
+          handleCurrentLocation={handleCurrentLocation}
         />
 
-        {/* Loading */}
-        {loading && <Loader />}
+        <SearchHistory
+          history={history}
+          fetchWeather={fetchWeather}
+          clearHistory={clearHistory}
+        />
 
-        {/* Error */}
-        {error && (
-          <div className="error-box">
-
-            <h2>⚠ {error}</h2>
-
-            <button onClick={fetchWeather}>
-              Try Again
-            </button>
-
-          </div>
+        {!weather && !loading && !error && (
+          <EmptyState />
         )}
 
-        {/* Weather Card */}
+        {loading && <Loader />}
+
+        {error && (
+          <ErrorMessage
+            error={error}
+            fetchWeather={fetchWeather}
+          />
+        )}
+
         {weather && (
           <WeatherCard weather={weather} />
         )}
 
-        {/* Forecast */}
         {forecast.length > 0 && (
 
           <div className="forecast-container">
@@ -130,24 +200,10 @@ function App() {
 
               {forecast.map((item, index) => (
 
-                <div className="forecast-card" key={index}>
-
-                  <p>
-                    {new Date(item.dt_txt).toLocaleDateString("en-US", {
-                      weekday: "short",
-                    })}
-                  </p>
-
-                  <img
-                    src={`https://openweathermap.org/img/wn/${item.weather[0].icon}.png`}
-                    alt=""
-                  />
-
-                  <h3>
-                    {Math.round(item.main.temp)}°C
-                  </h3>
-
-                </div>
+                <ForecastCard
+                  key={index}
+                  item={item}
+                />
 
               ))}
 

@@ -1,27 +1,26 @@
-function SearchBar({ city, setCity, fetchWeather }) {
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      fetchWeather();
-    }
-  };
-
+function SearchBar({
+  city,
+  setCity,
+  fetchWeather,
+  handleCurrentLocation,
+}) {
   return (
-
     <div className="search-box">
-
       <input
         type="text"
-        placeholder="Enter city name"
+        placeholder="Enter city name..."
         value={city}
         onChange={(e) => setCity(e.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyPress={(e) => {
+          if (e.key === "Enter") {
+            fetchWeather();
+          }
+        }}
       />
-
-      <button onClick={fetchWeather}>
-        Search
+      <button onClick={fetchWeather}>Search</button>
+      <button onClick={handleCurrentLocation}>
+        📍 Current Location
       </button>
-
     </div>
   );
 }

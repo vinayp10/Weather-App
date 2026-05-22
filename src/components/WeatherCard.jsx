@@ -4,16 +4,13 @@ function WeatherCard({ weather }) {
 
     <div className="weather-card">
 
-      {/* Left */}
       <div className="weather-left">
 
         <h2>
           {weather.name}, {weather.sys.country}
         </h2>
 
-        <p>
-          {new Date().toDateString()}
-        </p>
+        <p>{new Date().toDateString()}</p>
 
         <div className="temp-section">
 
@@ -34,7 +31,6 @@ function WeatherCard({ weather }) {
 
       </div>
 
-      {/* Right */}
       <div className="weather-right">
 
         <div className="info-box">
@@ -43,13 +39,18 @@ function WeatherCard({ weather }) {
         </div>
 
         <div className="info-box">
-          <h3>Wind Speed</h3>
+          <h3>Wind</h3>
           <p>{weather.wind.speed} km/h</p>
         </div>
 
         <div className="info-box">
           <h3>Feels Like</h3>
           <p>{Math.round(weather.main.feels_like)}°C</p>
+        </div>
+
+        <div className="info-box">
+          <h3>Pressure</h3>
+          <p>{weather.main.pressure} hPa</p>
         </div>
 
       </div>
