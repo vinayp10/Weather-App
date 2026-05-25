@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-
 import "./App.css";
+
+import WeatherCharts from "./Charts/WeatherCharts";
 
 import {
   getCurrentWeather,
@@ -18,7 +19,6 @@ import ErrorMessage from "./components/ErrorMessage";
 import EmptyState from "./components/EmptyState";
 
 function App() {
-
   const [city, setCity] = useState("");
   const [weather, setWeather] = useState(null);
   const [forecast, setForecast] = useState([]);
@@ -34,23 +34,19 @@ function App() {
   );
 
   useEffect(() => {
-
     localStorage.setItem(
       "theme",
       darkMode ? "dark" : "light"
     );
-
   }, [darkMode]);
 
   const fetchWeather = async (selectedCity = city) => {
-
     if (!selectedCity) {
       setError("Please enter city name");
       return;
     }
 
     try {
-
       setLoading(true);
       setError("");
 
@@ -80,9 +76,7 @@ function App() {
         "history",
         JSON.stringify(updatedHistory)
       );
-
     } catch (err) {
-
       if (err.response?.status === 404) {
         setError("City not found");
       } else {
@@ -90,22 +84,15 @@ function App() {
       }
 
       setWeather(null);
-
     } finally {
-
       setLoading(false);
-
     }
   };
 
   const handleCurrentLocation = () => {
-
     navigator.geolocation.getCurrentPosition(
-
       async (position) => {
-
         try {
-
           setLoading(true);
 
           const { latitude, longitude } =
@@ -118,22 +105,25 @@ function App() {
             );
 
           setWeather(response.data);
-
           setCity(response.data.name);
 
+          const forecastResponse =
+            await getForecast(response.data.name);
+
+          const dailyForecast =
+            forecastResponse.data.list.filter(
+              (_, index) => index % 8 === 0
+            );
+
+          setForecast(dailyForecast);
+
           setError("");
-
         } catch {
-
           setError("Unable to fetch location weather");
-
         } finally {
-
           setLoading(false);
-
         }
       },
-
       () => {
         setError("Location permission denied");
       }
@@ -146,9 +136,7 @@ function App() {
   };
 
   return (
-
     <div className={darkMode ? "app dark" : "app"}>
-
       <div className="container">
 
         <ThemeToggle
@@ -191,30 +179,28 @@ function App() {
         )}
 
         {forecast.length > 0 && (
+          <>
+            {/* FORECAST SECTION */}
+            <div className="forecast-section">
+              <h2 className="section-title">
+                5-Day Forecast
+              </h2>
 
-          <div className="forecast-container">
-
-            <h2>5-Day Forecast</h2>
-
-            <div className="forecast-grid">
-
-              {forecast.map((item, index) => (
-
-                <ForecastCard
-                  key={index}
-                  item={item}
-                />
-
-              ))}
-
+              <div className="forecast-grid">
+                {forecast.map((item, index) => (
+                  <ForecastCard
+                    key={index}
+                    item={item}
+                  />
+                ))}
+              </div>
             </div>
 
-          </div>
-
+            {/* CHARTS SECTION */}
+            <WeatherCharts forecast={forecast} />
+          </>
         )}
-
       </div>
-
     </div>
   );
 }

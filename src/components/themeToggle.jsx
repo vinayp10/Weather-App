@@ -1,15 +1,25 @@
-function ThemeToggle({ darkMode, setDarkMode }) {
-
+function ThemeToggle({
+  darkMode,
+  setDarkMode,
+}) {
   return (
-
     <div className="theme-toggle">
-
       <button
-        onClick={() => setDarkMode(!darkMode)}
+        className="toggle-btn"
+        onClick={() =>
+          setDarkMode(!darkMode)
+        }
       >
-        {darkMode ? " Light" : " Dark"}
-      </button>
+        <span className="toggle-icon">
+          {darkMode ? "☀" : "🌙"}
+        </span>
 
+        <span>
+          {darkMode
+            ? "Light Mode"
+            : "Dark Mode"}
+        </span>
+      </button>
     </div>
   );
 }
